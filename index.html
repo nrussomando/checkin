@@ -91,8 +91,8 @@ function el(id){return document.getElementById(id)}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function avviso(t){var m=el('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(function(){m.style.display='none'},2800)}
 function errore(e){avviso('Errore: '+(e&&e.message||e))}
-function normTel(t){t=String(t||'').replace(/[\s.\-()\/]/g,'');if(!t)return '';if(t.indexOf('00')==0)t='+'+t.slice(2);if(t[0]!='+'){if(t.length==10&&t[0]=='3')t='+39'+t;else t='+'+t}return t}
-function lingua(tel){var d=String(tel).replace('+','');if(d.indexOf('39')==0)return 'IT';for(var i=0;i<ES.length;i++)if(d.indexOf(ES[i])==0)return 'ES';return ''}
+function normTel(t){if(String(t||'').indexOf('@')>=0)return String(t).trim().toLowerCase();t=String(t||'').replace(/[\s.\-()\/]/g,'');if(!t)return '';if(t.indexOf('00')==0)t='+'+t.slice(2);if(t[0]!='+'){if(t.length==10&&t[0]=='3')t='+39'+t;else t='+'+t}return t}
+function lingua(tel){if(String(tel||'').indexOf('@')>=0)return '';var d=String(tel).replace('+','');if(d.indexOf('39')==0)return 'IT';for(var i=0;i<ES.length;i++)if(d.indexOf(ES[i])==0)return 'ES';return ''}
 function ling(l){l=String(l||'').trim().toUpperCase().slice(0,2);return l=='IT'?'IT':(l=='ES'||l=='SP')?'ES':(l=='EN'||l=='IN')?'EN':''}
 function nrm(s){return String(s||'').toLowerCase().replace(/[ìí]/g,'i').trim()}
 function fmtD(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -105,7 +105,8 @@ function etichetta(d){var n=diff(d),w=new Date(d+'T12:00:00').toLocaleDateString
 function parse(t){
  var g={nome:'',tel:'',strutt:'',camera:'',lingua:'',importo:'',privata:false,singolo:false,checkout:'',ora:''};
  var s=' '+t.replace(/^\s*[-•*]\s*/,'').replace(/\s+/g,' ').trim()+' ';
- var m=s.match(/(\+|\b00)\d[\d .\-]{6,}\d|\b\d{9,13}\b/);if(m){g.tel=normTel(m[0]);s=s.replace(m[0],' ')}
+ var me=s.match(/[^\s@]+@[^\s@]+\.[a-z]{2,}/i);if(me){g.tel=me[0].toLowerCase();s=s.replace(me[0],' ')}
+ var m=me?null:s.match(/(\+|\b00)\d[\d .\-]{6,}\d|\b\d{9,13}\b/);if(m){g.tel=normTel(m[0]);s=s.replace(m[0],' ')}
  m=s.match(/\b(ita|italiano|eng|english|inglese|spa|esp|spagnolo|español|espanol)\b/i);if(m){var w=m[1].toLowerCase();g.lingua=w.indexOf('it')==0?'IT':(w.indexOf('en')==0||w=='inglese')?'EN':'ES';s=s.replace(m[0],' ')}
  if(/\bprivat[ao]\b/i.test(s)){g.privata=true;s=s.replace(/\bprivat[ao]\b/i,' ')}
  if(/\b1\s?p\b|\bsingol[oa]\b/i.test(s)){g.singolo=true;s=s.replace(/\b1\s?p\b|\bsingol[oa]\b/i,' ')}
@@ -185,7 +186,7 @@ function pill(g,k){if(k[0]=='n')return '<span class="pill p-n">nuovo</span>';if(
  if(fatto(g))return '<span class="pill p-ok">✓ check-in'+(g.stato2?' '+hm(g.stato2):'')+'</span>';
  if(inviato(g))return '<span class="pill p-w"'+vs+'>✓ istruzioni '+quando(g)+(g.stato?' '+hm(g.stato):'')+'</span>';return '<span class="pill p-n">da inviare</span>'}
 function quick(g,k){var q=Q[k]||(Q[k]={tel:g.tel||'',lin:ling(g.lingua)||(g.tel?lingua(g.tel):'')});
- return '<div class="quick"><input id="q'+k+'" type="tel" inputmode="tel" placeholder="Numero di telefono" value="'+esc(q.tel)+'" oninput="qTel(\''+k+'\',this.value)"><div class="row">'+LIN.map(function(l){return '<button class="chip'+(q.lin==l?' on':'')+'" id="ql'+k+l+'" onclick="qLin(\''+k+'\',\''+l+'\')">'+FLAG[l]+' '+l+'</button>'}).join('')+'<button class="b bl" onclick="qSalva(\''+k+'\')">Salva</button></div></div>'}
+ return '<div class="quick"><input id="q'+k+'" type="text" inputmode="'+(/@/.test(q.tel)?'email':'tel')+'" autocapitalize="off" placeholder="Numero o email"  value="'+esc(q.tel)+'" oninput="qTel(\''+k+'\',this.value)"><div class="row">'+LIN.map(function(l){return '<button class="chip'+(q.lin==l?' on':'')+'" id="ql'+k+l+'" onclick="qLin(\''+k+'\',\''+l+'\')">'+FLAG[l]+' '+l+'</button>'}).join('')+'<button class="b bl" onclick="qSalva(\''+k+'\')">Salva</button><button class="chip" onclick="var i=el(\'q'+k+'\');i.inputMode=i.inputMode==\'email\'?\'tel\':\'email\';i.blur();setTimeout(function(){i.focus()},50)">✉️ / 📞</button></div></div>'}
 function qTel(k,v){var q=Q[k];q.tel=v;if(!q.man){var d=v.replace(/\D/g,'');q.lin=d.length>=4?lingua(normTel(v)):'';qSegna(k)}}
 function qLin(k,l){Q[k].lin=l;Q[k].man=1;qSegna(k)}
 function qSegna(k){LIN.forEach(function(l){var b=el('ql'+k+l);if(b)b.className='chip'+(Q[k].lin==l?' on':'')})}
@@ -213,7 +214,7 @@ function chips(lista,sel,fn,lab){return '<div class="chips">'+lista.map(function
 function editor(k){var b=bozza,r=stanze(b.strutt),cl=camList(b.camera).map(k4),dd=dataCk(b);
  var h='<div class="ed">';
  h+='<div class="lab">Nome</div><input value="'+esc(b.nome)+'" oninput="bozza.nome=this.value">';
- h+='<div class="lab">Telefono</div><input type="tel" inputmode="tel" value="'+esc(b.tel)+'" oninput="bozza.tel=this.value">';
+ h+='<div class="lab">Telefono o email</div><input type="text" inputmode="'+(/@/.test(b.tel)?'email':'tel')+'" autocapitalize="off"  value="'+esc(b.tel)+'" oninput="bozza.tel=this.value">';
  h+='<div class="lab">Lingua</div>'+chips(LIN,function(x){return ling(b.lingua)==x},'bLin',function(x){return FLAG[x]+' '+x});
  h+='<div class="lab">Struttura</div>'+chips(INFO.strutture,function(x){return x==b.strutt},'bStr');
  if(b.strutt){if(r.length>1)h+='<div class="lab">Camera (anche più di una)</div>'+chips(r,function(x){return cl.indexOf(x.slice(0,4))>=0},'bCam',function(x){return LBL[x]||x});else h+='<div class="lab">Camera</div><div class="mini">Un solo PDF, non serve scegliere</div>'}
