@@ -136,7 +136,14 @@ function problemi(g){var e=[],w=[];
  if(!g.tel)w.push('numero');if(!ling(g.lingua))w.push('lingua');if(!g.ora)w.push('orario');if(!g.checkout)w.push('checkout');if(!g.importo)w.push('importo');
  return {e:e,w:w,d:dup(g).concat(dupTel(g))}}
 function dupTel(g){var t=normTel(g.tel);if(!t)return [];var d=dataCk(g),out=[];dati.concat(nuovi).forEach(function(o){if(o===g||o.nascosto||normTel(o.tel)!=t||dataCk(o)!=d)return;out.push('stesso numero di '+(o.nome||'un altro ospite')+' ('+(o.strutt||'?')+') lo stesso giorno')});return out}
-function dup(g){var l=camList(g.camera).map(k4);if(!l.length||!g.strutt)return [];var d=dataCk(g),out=[];dati.concat(nuovi).forEach(function(o){if(o===g||o.nascosto||!o.strutt||String(o.strutt).toLowerCase()!=String(g.strutt).toLowerCase()||dataCk(o)!=d)return;var m=camList(o.camera).filter(function(w){return l.indexOf(k4(w))>=0});if(m.length)out.push('camera '+m.join(' e ')+' già assegnata a '+(o.nome||'un altro ospite')+' lo stesso giorno')});return out}
+function addD(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return fmtD(x)}
+function outD(o){var d=dataCk(o),c=String(o.checkout||'').trim().toLowerCase();if(!c)return addD(d,1);if(/^doman/.test(c))return addD(d,1);
+ var W=['dom','lun','mar','mer','gio','ven','sab'],w=W.indexOf(c.slice(0,3));if(w>=0){var x=new Date(d+'T12:00:00');for(var n=1;n<=7;n++){x.setDate(x.getDate()+1);if(x.getDay()==w)return fmtD(x)}}
+ var m=c.match(/^(\d{1,2})/);if(m){var y=new Date(d+'T12:00:00');for(var k=1;k<=62;k++){y.setDate(y.getDate()+1);if(y.getDate()==+m[1])return fmtD(y)}}
+ return addD(d,1)}
+function gg(d){return new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}
+function dup(g){var l=camList(g.camera).map(k4);if(!l.length||!g.strutt)return [];var d=dataCk(g),e=outD(g),out=[];dati.concat(nuovi).forEach(function(o){if(o===g||o.nascosto||!o.strutt||String(o.strutt).toLowerCase()!=String(g.strutt).toLowerCase())return;var od=dataCk(o),oe=outD(o);if(!(d<oe&&od<e))return;var m=camList(o.camera).filter(function(w){return l.indexOf(k4(w))>=0});if(!m.length)return;var c='camera '+m.join(' e ')+' ',n=o.nome||'un altro ospite';
+ if(od==d)out.push(c+'già assegnata a '+n+' lo stesso giorno');else if(od<d)out.push(c+'ancora occupata da '+n+' (checkout '+gg(oe)+')');else out.push(c+'già prenotata da '+n+' da '+gg(od))});return out}
 function hm(s){var m=String(s||'').match(/(\d{2}:\d{2})/);return m?m[1]:''}
 function min(o){var m=String(o||'').match(/(\d{1,2})(?:[.:](\d{2}))?/);if(!m)return 9999;var h=+m[1];if(h<6)h+=24;return h*60+(+(m[2]||0))}
 function pagaDopo(g){return String(g.ok||'').trim().toLowerCase()=='p'}
