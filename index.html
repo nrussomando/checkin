@@ -92,7 +92,7 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 function avviso(t){var m=el('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(function(){m.style.display='none'},2800)}
 function errore(e){avviso('Errore: '+(e&&e.message||e))}
 function normTel(t){t=String(t||'').replace(/[\s.\-()\/]/g,'');if(!t)return '';if(t.indexOf('00')==0)t='+'+t.slice(2);if(t[0]!='+'){if(t.length==10&&t[0]=='3')t='+39'+t;else t='+'+t}return t}
-function lingua(tel){var d=String(tel).replace('+','');if(d.indexOf('39')==0)return 'IT';for(var i=0;i<ES.length;i++)if(d.indexOf(ES[i])==0)return 'ES';return 'EN'}
+function lingua(tel){var d=String(tel).replace('+','');if(d.indexOf('39')==0)return 'IT';for(var i=0;i<ES.length;i++)if(d.indexOf(ES[i])==0)return 'ES';return ''}
 function ling(l){l=String(l||'').trim().toUpperCase().slice(0,2);return l=='IT'?'IT':(l=='ES'||l=='SP')?'ES':(l=='EN'||l=='IN')?'EN':''}
 function nrm(s){return String(s||'').toLowerCase().replace(/[ìí]/g,'i').trim()}
 function fmtD(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
