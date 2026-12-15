@@ -211,11 +211,11 @@ function scheda(g,k){
  if(aperto==k)h+=editor(k);
  return h+'</div>'}
 function chips(lista,sel,fn,lab){return '<div class="chips">'+lista.map(function(x,i){return '<button class="chip'+(sel(x)?' on':'')+'" onclick="'+fn+'('+i+')">'+(lab?lab(x):esc(x))+'</button>'}).join('')+'</div>'}
-function telKb(){var i=el('edTel'),b=el('edTelB');if(!i)return;var e=i.inputMode!='email';i.inputMode=e?'email':'tel';b.textContent=e?'📞 numero':'✉️ email';i.blur();setTimeout(function(){i.focus()},60)}
+function telKb(e){var i=el('edTel');if(!i)return;i.inputMode=e?'email':'tel';i.placeholder=e?'nome@email.com':'+39 333 123 4567';el('edTelN').className='chip'+(e?'':' on');el('edTelE').className='chip'+(e?' on':'');i.blur();setTimeout(function(){i.focus()},60)}
 function editor(k){var b=bozza,r=stanze(b.strutt),cl=camList(b.camera).map(k4),dd=dataCk(b);
  var h='<div class="ed">';
  h+='<div class="lab">Nome</div><input value="'+esc(b.nome)+'" oninput="bozza.nome=this.value">';
- h+='<div class="lab">Telefono o email</div><div style="display:flex;gap:8px;align-items:center"><input id="edTel" style="flex:1;min-width:0" type="text" inputmode="'+(/@/.test(b.tel)?'email':'tel')+'" autocapitalize="off" value="'+esc(b.tel)+'" oninput="bozza.tel=this.value"><button type="button" class="chip" id="edTelB" onclick="telKb()">'+(/@/.test(b.tel)?'📞 numero':'✉️ email')+'</button></div>';
+ h+='<div class="lab">Telefono o email</div><div class="row" style="margin-bottom:8px"><button type="button" class="chip'+(/@/.test(b.tel)?'':' on')+'" id="edTelN" onclick="telKb(0)">📞 Numero</button><button type="button" class="chip'+(/@/.test(b.tel)?' on':'')+'" id="edTelE" onclick="telKb(1)">✉️ Email</button></div><input id="edTel" type="text" inputmode="'+(/@/.test(b.tel)?'email':'tel')+'" placeholder="'+(/@/.test(b.tel)?'nome@email.com':'+39 333 123 4567')+'" autocapitalize="off" value="'+esc(b.tel)+'" oninput="bozza.tel=this.value">';
  h+='<div class="lab">Lingua</div>'+chips(LIN,function(x){return ling(b.lingua)==x},'bLin',function(x){return FLAG[x]+' '+x});
  h+='<div class="lab">Struttura</div>'+chips(INFO.strutture,function(x){return x==b.strutt},'bStr');
  if(b.strutt){if(r.length>1)h+='<div class="lab">Camera (anche più di una)</div>'+chips(r,function(x){return cl.indexOf(x.slice(0,4))>=0},'bCam',function(x){return LBL[x]||x});else h+='<div class="lab">Camera</div><div class="mini">Un solo PDF, non serve scegliere</div>'}
