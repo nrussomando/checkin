@@ -211,12 +211,12 @@ function scheda(g,k){
  if(nu){h+='<div class="tg"><button class="chip'+(g.singolo?' on':'')+'" onclick="tog(\''+k+'\',\'singolo\')">1 persona</button></div><div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="nuovi.splice('+k.slice(1)+',1);aperto=null;disegna()">Togli</button></div>'}
  else if(errS(g)){h+='<div class="btns"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b r" onclick="sblocca('+g.riga+',this)">Riprova</button></div>'}
  else if(errS2(g)){h+='<div class="warn"><div class="e">⛔ '+esc(g.stato2)+'</div></div><div class="btns"><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button><button class="b r" onclick="sblocca('+g.riga+',this)">Riprova</button></div>'}
- else if(pagaDopo(g)||(inviato(g)&&!G)){h+='<div class="btns"><button class="b bl full" onclick="premi('+g.riga+',\'checkin\',this)">Check-in OK · ha pagato</button></div><div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button></div>'}
+ else if(pagaDopo(g)||(inviato(g)&&!G)){h+='<div class="btns"><button class="b bl full" '+(attesa[g.riga+'checkin']?'disabled ':'')+'onclick="premi('+g.riga+',\'checkin\',this)">'+(attesa[g.riga+'checkin']?'Invio…':'Check-in OK · ha pagato')+'</button></div><div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button></div>'}
  else if(G){h+='<div class="links"><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli dall\'app</button></div>'}
  else{
   var fut=dataCk(g)>oggi(),ok=g.tel&&ling(g.lingua)&&!p.e.length&&!fut;
   if(!g.stato)h+='<div class="tg"><button class="chip'+(g.singolo?' on':'')+'" onclick="tog(\''+k+'\',\'singolo\')">1 persona</button><button class="chip'+(g.pronta?' on':'')+'" onclick="trova(\''+k+'\').pronta=!trova(\''+k+'\').pronta;disegna()">Pronta prima delle 14</button></div>';
-  h+='<div class="btns"><button class="b g full" '+(ok?'':'disabled ')+'onclick="premi('+g.riga+',\'istruzioni\',this)">'+(fut?'Invia istruzioni · si attiva il giorno del check-in':'Invia istruzioni')+'</button></div>';
+  h+='<div class="btns"><button class="b g full" '+(ok&&!attesa[g.riga+'istruzioni']?'':'disabled ')+'onclick="premi('+g.riga+',\'istruzioni\',this)">'+(attesa[g.riga+'istruzioni']?'Invio…':fut?'Invia istruzioni · si attiva il giorno del check-in':'Invia istruzioni')+'</button></div>';
   h+='<div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button></div>'}
  if(aperto==k)h+=editor(k);
  return h+'</div>'}
@@ -257,9 +257,10 @@ function salvaTutti(b){var ok=[],ko=[],Q2={};
  RUN().withSuccessHandler(function(l){nuovi=ko;Q=Q2;aperto=null;bozza=null;dati=l;disegna();avviso(ko.length?'Salvati '+ok.length+' · '+ko.length+' da correggere (⛔)':'Ospiti salvati')}).withFailureHandler(function(e){b.disabled=false;b.textContent='Salva ospiti';errore(e)}).salva(ok)}
 function aggiorna(g){disegna();RUN().withSuccessHandler(function(l){dati=l;if(!aperto)disegna()}).withFailureHandler(errore).aggiorna(g)}
 function sblocca(r,b){b.disabled=true;RUN().withSuccessHandler(function(l){dati=l;disegna();avviso('Errore tolto: ora puoi reinviare')}).withFailureHandler(errore).sblocca(r)}
+var attesa={};
 function premi(r,tipo,b){var k=r+tipo;if(!conferma[k]){conferma[k]=1;b.textContent='Tocca di nuovo per confermare';setTimeout(function(){if(conferma[k]){conferma[k]=0;disegna()}},4000);return}
- conferma[k]=0;b.disabled=true;b.textContent='Invio…';var g=trova('r'+r);
- RUN().withSuccessHandler(function(l){dati=l;disegna();var n=trova('r'+r);avviso(n&&errS(n)?'Non inviato: guarda l\'errore':{nascondi:'Tolto dall\'app',istruzioni:'Inviato · lo trovi in Da pagare',checkin:'Check-in fatto'}[tipo]||'Inviato');setTimeout(function(){carica()},12000)}).withFailureHandler(function(e){errore(e);disegna()}).invia(r,tipo,!!g.pronta)}
+ conferma[k]=0;attesa[k]=1;b.disabled=true;b.textContent='Invio…';var g=trova('r'+r);var tA=setTimeout(function(){if(attesa[k]){delete attesa[k];disegna()}},30000),fineA=function(){clearTimeout(tA);delete attesa[k]};
+ RUN().withSuccessHandler(function(l){fineA();dati=l;disegna();var n=trova('r'+r);avviso(n&&errS(n)?'Non inviato: guarda l\'errore':{nascondi:'Tolto dall\'app',istruzioni:'Inviato · lo trovi in Da pagare',checkin:'Check-in fatto'}[tipo]||'Inviato');setTimeout(function(){carica()},12000)}).withFailureHandler(function(e){fineA();errore(e);disegna()}).invia(r,tipo,!!g.pronta)}
 function occupato(){if(aperto||document.hidden)return true;for(var k in conferma)if(conferma[k])return true;var a=document.activeElement;return a&&(a.tagName=='INPUT'||a.tagName=='TEXTAREA'||a.tagName=='SELECT')}
 function carica(man){RUN().withSuccessHandler(function(l){dati=l;if(man||!occupato())disegna();if(man)avviso('Aggiornato')}).withFailureHandler(function(e){if(man)errore(e)}).elenco()}
 el('data').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
