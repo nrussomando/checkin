@@ -201,6 +201,9 @@ function qLin(k,l){Q[k].lin=l;Q[k].man=1;qSegna(k)}
 function qSegna(k){LIN.forEach(function(l){var b=el('ql'+k+l);if(b)b.className='chip'+(Q[k].lin==l?' on':'')})}
 function qSalva(k){var q=Q[k],g=trova(k),t=normTel(q.tel);if(t&&t.replace('+','').length<8)return avviso('Numero troppo corto');if(!t&&!g.tel)return avviso('Scrivi il numero');if(!q.lin)return avviso('Scegli la lingua');
  g.tel=t||g.tel;g.lingua=q.lin;delete Q[k];if(k[0]=='r')aggiorna(g);else disegna()}
+var PRONTE={};try{PRONTE=JSON.parse(localStorage.getItem('pronte')||'{}')||{};for(var pk in PRONTE)if(PRONTE[pk]<oggi())delete PRONTE[pk]}catch(e){PRONTE={}}
+function pronta(g){return !!g&&!!PRONTE[g.riga]&&PRONTE[g.riga]==dataCk(g)}
+function togPronta(r){var g=trova('r'+r);if(!g)return;if(pronta(g))delete PRONTE[r];else PRONTE[r]=dataCk(g);try{localStorage.setItem('pronte',JSON.stringify(PRONTE))}catch(e){}disegna()}
 function scheda(g,k){
  var p=problemi(g),nu=k[0]=='n',G=!nu&&fatto(g);
  var h='<div class="card'+(p.e.length||(!nu&&errS2(g))?' err':'')+'" id="c'+k+'"><div class="ch"><b>'+esc(tit(g))+'</b>'+pill(g,k)+'</div>';
@@ -215,7 +218,7 @@ function scheda(g,k){
  else if(G){h+='<div class="links"><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli dall\'app</button></div>'}
  else{
   var fut=dataCk(g)>oggi(),ok=g.tel&&ling(g.lingua)&&!p.e.length&&!fut;
-  if(!g.stato)h+='<div class="tg"><button class="chip'+(g.singolo?' on':'')+'" onclick="tog(\''+k+'\',\'singolo\')">1 persona</button><button class="chip'+(g.pronta?' on':'')+'" onclick="trova(\''+k+'\').pronta=!trova(\''+k+'\').pronta;disegna()">Pronta prima delle 14</button></div>';
+  if(!g.stato)h+='<div class="tg"><button class="chip'+(g.singolo?' on':'')+'" onclick="tog(\''+k+'\',\'singolo\')">1 persona</button><button class="chip'+(pronta(g)?' on':'')+'" onclick="togPronta('+g.riga+')">Pronta prima delle 14</button></div>';
   h+='<div class="btns"><button class="b g full" '+(ok&&!attesa[g.riga+'istruzioni']?'':'disabled ')+'onclick="premi('+g.riga+',\'istruzioni\',this)">'+(attesa[g.riga+'istruzioni']?'Invio…':fut?'Invia istruzioni · si attiva il giorno del check-in':'Invia istruzioni')+'</button></div>';
   h+='<div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button></div>'}
  if(aperto==k)h+=editor(k);
@@ -260,7 +263,7 @@ function sblocca(r,b){b.disabled=true;RUN().withSuccessHandler(function(l){dati=
 var attesa={};
 function premi(r,tipo,b){var k=r+tipo;if(!conferma[k]){conferma[k]=1;b.textContent='Tocca di nuovo per confermare';setTimeout(function(){if(conferma[k]){conferma[k]=0;disegna()}},4000);return}
  conferma[k]=0;attesa[k]=1;b.disabled=true;b.textContent='Invio…';var g=trova('r'+r);var tA=setTimeout(function(){if(attesa[k]){delete attesa[k];disegna()}},30000),fineA=function(){clearTimeout(tA);delete attesa[k]};
- RUN().withSuccessHandler(function(l){fineA();dati=l;disegna();var n=trova('r'+r);avviso(n&&errS(n)?'Non inviato: guarda l\'errore':{nascondi:'Tolto dall\'app',istruzioni:'Inviato · lo trovi in Da pagare',checkin:'Check-in fatto'}[tipo]||'Inviato');setTimeout(function(){carica()},12000)}).withFailureHandler(function(e){fineA();errore(e);disegna()}).invia(r,tipo,!!g.pronta)}
+ RUN().withSuccessHandler(function(l){fineA();dati=l;disegna();var n=trova('r'+r);avviso(n&&errS(n)?'Non inviato: guarda l\'errore':{nascondi:'Tolto dall\'app',istruzioni:'Inviato · lo trovi in Da pagare',checkin:'Check-in fatto'}[tipo]||'Inviato');setTimeout(function(){carica()},12000)}).withFailureHandler(function(e){fineA();errore(e);disegna()}).invia(r,tipo,pronta(g))}
 function occupato(){if(aperto||document.hidden)return true;for(var k in conferma)if(conferma[k])return true;var a=document.activeElement;return a&&(a.tagName=='INPUT'||a.tagName=='TEXTAREA'||a.tagName=='SELECT')}
 function carica(man){RUN().withSuccessHandler(function(l){dati=l;if(man||!occupato())disegna();if(man)avviso('Aggiornato')}).withFailureHandler(function(e){if(man)errore(e)}).elenco()}
 el('data').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
