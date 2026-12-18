@@ -147,10 +147,11 @@ function dup(g){var l=camList(g.camera).map(k4);if(!l.length||!g.strutt)return [
 function hm(s){var m=String(s||'').match(/(\d{2}:\d{2})/);return m?m[1]:''}
 function min(o){var m=String(o||'').match(/(\d{1,2})(?:[.:](\d{2}))?/);if(!m)return 9999;var h=+m[1];if(h<6)h+=24;return h*60+(+(m[2]||0))}
 function pagaDopo(g){return String(g.ok||'').trim().toLowerCase()=='p'}
-function fatto(g){return !!(String(g.ok||'').trim()||g.stato2)}
+function errS2(g){return /^errore/i.test(g.stato2||'')}
+function fatto(g){return !errS2(g)&&!!(String(g.ok||'').trim()||g.stato2)}
 function recente7(g){var d=g.completato||g.inserito;if(!d)return true;return -diff(String(d).slice(0,10))<=7}
 function ordina(a){return a.sort(function(x,y){var p=dataCk(x),q=dataCk(y);return p<q?-1:p>q?1:min(x.ora)-min(y.ora)})}
-function inviato(g){return !errS(g)&&!!(g.stato||g.inv)}
+function inviato(g){return !errS(g)&&!!(g.stato||g.inv||errS2(g))}
 function gruppi(){return {att:ordina(dati.filter(function(g){return !fatto(g)&&!g.nascosto&&!inviato(g)})),pag:ordina(dati.filter(function(g){return !g.nascosto&&(pagaDopo(g)||(!fatto(g)&&inviato(g)))})),fin:ordina(dati.filter(function(g){return fatto(g)&&!pagaDopo(g)&&!g.nascosto&&recente7(g)})).reverse()}}
 function tit(g){return (g.privata?'Privata ':'')+(g.nome||(g.privata?'':'(senza nome)'))}
 function trova(k){return k[0]=='n'?nuovi[+k.slice(1)]:dati.filter(function(d){return d.riga==+k.slice(1)})[0]}
@@ -164,7 +165,7 @@ function pagLista(G){
  if(!G.att.length&&!G.pag.length)return '<p class="vuoto">Nessun arrivo in corso.<br>Vai su Arrivi per aggiungere la lista.</p>';
  var h='<div class="mini" style="margin:2px 2px -6px;font-size:12px">⚪ da inviare · 🟠 deve pagare · 🔴 errore</div>',u='',buf='';
  ordina(G.att.concat(G.pag)).forEach(function(g){var d=dataCk(g);if(d!==u){if(buf)h+='<div class="list">'+buf+'</div>';buf='';u=d;h+='<div class="day">📅 '+esc(etichetta(d))+'</div>'}
-  var p=problemi(g),col=p.e.length?'var(--er)':inviato(g)||pagaDopo(g)?'var(--wr)':'var(--tx3)';
+  var p=problemi(g),col=p.e.length||errS2(g)?'var(--er)':inviato(g)||pagaDopo(g)?'var(--wr)':'var(--tx3)';
   buf+='<div class="ri" onclick="vai(\''+(inviato(g)||pagaDopo(g)?'pagare':'arrivi')+'\',\'r'+g.riga+'\')"><span class="dot" style="background:'+col+'"></span><span class="h">'+esc(g.ora||'--')+'</span><span class="nm"><b>'+esc(tit(g))+'</b> <span>· '+esc(g.strutt)+(g.camera?' '+esc(camTxt(g).replace(/^camer[ae] /,'')):'')+'</span></span>'+(p.e.length?'<span class="tag" style="background:var(--erbg);color:var(--er)">'+(errS(g)?'invio':/struttura/.test(p.e[0])?'struttura?':'camera?')+'</span>':(!g.tel||!ling(g.lingua)?'<span class="tag">'+(!g.tel?'numero':'lingua')+'</span>':''))+'</div>'});
  if(buf)h+='<div class="list">'+buf+'</div>';
 
@@ -188,7 +189,7 @@ function pagPagare(G){if(!G.pag.length)return '<p class="vuoto">Nessuno deve pag
 function pagFatti(G){var cnt={},per={};cnt[oggi()]=0;G.fin.forEach(function(g){var d=dataCk(g);cnt[d]=(cnt[d]||0)+1;(per[d]=per[d]||[]).push(g)});var ds=Object.keys(cnt).sort().reverse();if(!giornoF||typeof giornoF!='object'){giornoF={};giornoF[oggi()]=1}
  return ds.map(function(d){var o=d==oggi()||giornoF[d];return '<div class="day" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 12px;margin:8px 0" onclick="giornoF[\''+d+'\']=!giornoF[\''+d+'\'];disegna()"><span>'+(d==oggi()?'':(o?'▾ ':'▸ '))+esc(etichetta(d))+'</span><span style="display:flex;align-items:center;gap:8px">'+(cnt[d]?'<button class="b" style="padding:5px 10px;font-size:12px;font-weight:500" onclick="togliTutti(\''+d+'\',this,event)">Togli tutti</button>':'')+'<span class="pill p-n">'+cnt[d]+'</span></span></div>'+(o?((per[d]||[]).map(function(g){return scheda(g,'r'+g.riga)}).join('')||'<p class="vuoto" style="padding:10px">Nessun check-in fatto in questo giorno.</p>'):'')}).join('')}
 function togliTutti(d,b,e){e.stopPropagation();var k='tt'+d;if(!conferma[k]){conferma[k]=1;b.textContent='Tocca di nuovo';setTimeout(function(){if(conferma[k]){conferma[k]=0;disegna()}},4000);return}conferma[k]=0;b.disabled=true;b.textContent='…';var r=gruppi().fin.filter(function(g){return dataCk(g)==d}).map(function(g){return g.riga});RUN().withSuccessHandler(function(l){dati=l;disegna();avviso('Tolti dall\'app')}).withFailureHandler(function(x){errore(x);disegna()}).nascondiTutti(r)}
-function pill(g,k){if(k[0]=='n')return '<span class="pill p-n">nuovo</span>';if(errS(g))return '<span class="pill p-er">errore</span>';
+function pill(g,k){if(k[0]=='n')return '<span class="pill p-n">nuovo</span>';if(errS(g))return '<span class="pill p-er">errore</span>';if(errS2(g))return '<span class="pill p-er">messaggi check-in non partiti</span>';
  var vs=vecchio(g)?' style="background:#5a2a00;color:#ff9d4d"':'';if(pagaDopo(g))return '<span class="pill p-w"'+vs+'>deve pagare · '+quando(g)+'</span>';
  if(fatto(g))return '<span class="pill p-ok">✓ check-in'+(g.stato2?' '+hm(g.stato2):'')+'</span>';
  if(inviato(g))return '<span class="pill p-w"'+vs+'>✓ istruzioni '+quando(g)+(g.stato?' '+hm(g.stato):'')+'</span>';return '<span class="pill p-n">da inviare</span>'}
@@ -202,13 +203,14 @@ function qSalva(k){var q=Q[k],g=trova(k),t=normTel(q.tel);if(t&&t.replace('+',''
  g.tel=t||g.tel;g.lingua=q.lin;delete Q[k];if(k[0]=='r')aggiorna(g);else disegna()}
 function scheda(g,k){
  var p=problemi(g),nu=k[0]=='n',G=!nu&&fatto(g);
- var h='<div class="card'+(p.e.length?' err':'')+'" id="c'+k+'"><div class="ch"><b>'+esc(tit(g))+'</b>'+pill(g,k)+'</div>';
+ var h='<div class="card'+(p.e.length||(!nu&&errS2(g))?' err':'')+'" id="c'+k+'"><div class="ch"><b>'+esc(tit(g))+'</b>'+pill(g,k)+'</div>';
  h+='<div class="sub">🏠 '+esc(g.strutt||'?')+(g.camera?' · '+esc(camTxt(g)):'')+(g.ora?' · ore '+esc(g.ora):'')+' '+(FLAG[ling(g.lingua)]||'')+'</div>';
  h+='<div class="mini">'+[g.importo?g.importo+'€ '+(g.privata?'pagamento':'tasse'):'',g.singolo&&!multi(g.camera)?'1 persona':'più ospiti',g.checkout?'checkout '+g.checkout:'',g.tel].filter(Boolean).map(esc).join(' · ')+'</div>';
  if(!G&&!inviato(g)&&(p.e.length||p.w.length||p.d.length))h+='<div class="warn">'+p.e.map(function(x){return '<div class="e">⛔ '+esc(x)+'</div>'}).join('')+(p.w.length?'<div class="w">⚠️ manca: '+esc(p.w.join(', '))+'</div>':'')+p.d.map(function(x){return '<div class="w">⚠️ '+esc(x)+'</div>'}).join('')+'</div>';
  if(!G&&!errS(g)&&!g.stato&&(!g.tel||!ling(g.lingua))&&aperto!=k)h+=quick(g,k);
  if(nu){h+='<div class="tg"><button class="chip'+(g.singolo?' on':'')+'" onclick="tog(\''+k+'\',\'singolo\')">1 persona</button></div><div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="nuovi.splice('+k.slice(1)+',1);aperto=null;disegna()">Togli</button></div>'}
  else if(errS(g)){h+='<div class="btns"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b r" onclick="sblocca('+g.riga+',this)">Riprova</button></div>'}
+ else if(errS2(g)){h+='<div class="warn"><div class="e">⛔ '+esc(g.stato2)+'</div></div><div class="btns"><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button><button class="b r" onclick="sblocca('+g.riga+',this)">Riprova</button></div>'}
  else if(pagaDopo(g)||(inviato(g)&&!G)){h+='<div class="btns"><button class="b bl full" onclick="premi('+g.riga+',\'checkin\',this)">Check-in OK · ha pagato</button></div><div class="links"><button class="b" onclick="apri(\''+k+'\')">✎ Modifica</button><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli</button></div>'}
  else if(G){h+='<div class="links"><button class="b" onclick="premi('+g.riga+',\'nascondi\',this)">Togli dall\'app</button></div>'}
  else{
@@ -254,7 +256,7 @@ function salvaTutti(b){var ok=[],ko=[],Q2={};
  b.disabled=true;b.textContent='Salvo…';
  RUN().withSuccessHandler(function(l){nuovi=ko;Q=Q2;aperto=null;bozza=null;dati=l;disegna();avviso(ko.length?'Salvati '+ok.length+' · '+ko.length+' da correggere (⛔)':'Ospiti salvati')}).withFailureHandler(function(e){b.disabled=false;b.textContent='Salva ospiti';errore(e)}).salva(ok)}
 function aggiorna(g){disegna();RUN().withSuccessHandler(function(l){dati=l;if(!aperto)disegna()}).withFailureHandler(errore).aggiorna(g)}
-function sblocca(r,b){b.disabled=true;RUN().withSuccessHandler(function(l){dati=l;disegna();avviso('Errore tolto: correggi e reinvia')}).withFailureHandler(errore).sblocca(r)}
+function sblocca(r,b){b.disabled=true;RUN().withSuccessHandler(function(l){dati=l;disegna();avviso('Errore tolto: ora puoi reinviare')}).withFailureHandler(errore).sblocca(r)}
 function premi(r,tipo,b){var k=r+tipo;if(!conferma[k]){conferma[k]=1;b.textContent='Tocca di nuovo per confermare';setTimeout(function(){if(conferma[k]){conferma[k]=0;disegna()}},4000);return}
  conferma[k]=0;b.disabled=true;b.textContent='Invio…';var g=trova('r'+r);
  RUN().withSuccessHandler(function(l){dati=l;disegna();var n=trova('r'+r);avviso(n&&errS(n)?'Non inviato: guarda l\'errore':{nascondi:'Tolto dall\'app',istruzioni:'Inviato · lo trovi in Da pagare',checkin:'Check-in fatto'}[tipo]||'Inviato');setTimeout(function(){carica()},12000)}).withFailureHandler(function(e){errore(e);disegna()}).invia(r,tipo,!!g.pronta)}
